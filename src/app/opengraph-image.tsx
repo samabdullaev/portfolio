@@ -1,13 +1,22 @@
 import { ImageResponse } from "next/og";
+import { sanityFetch } from "@/lib/sanity";
+import { homeMetaQuery, type HomeMetaData } from "@/lib/sanity/queries/home";
 
 // Default OG image generated programmatically — appears on every route
 // that doesn't override with its own opengraph-image. Mirrors the SA
-// monogram + name + tagline on a brand-dark background.
-export const alt = "Sam Abdullaev | Frontend Software Engineer";
+// monogram + name + role (from the Sanity homePage document) on a
+// brand-dark background.
+export const alt = "Sam Abdullaev portfolio";
+export const revalidate = 60;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default async function OGImage() {
+  const home = await sanityFetch<HomeMetaData | null>(homeMetaQuery);
+  if (!home) {
+    throw new Error("homePage document is missing in Sanity.");
+  }
+
   return new ImageResponse(
     (
       <div
@@ -52,7 +61,7 @@ export default async function OGImage() {
             marginBottom: 16,
           }}
         >
-          Sam Abdullaev
+          {home.name}
         </div>
         <div
           style={{
@@ -61,7 +70,7 @@ export default async function OGImage() {
             fontWeight: 500,
           }}
         >
-          Frontend Software Engineer
+          {home.title}
         </div>
       </div>
     ),

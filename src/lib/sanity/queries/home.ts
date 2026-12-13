@@ -18,3 +18,12 @@ export const homePageQuery = `*[_id == "homePage"][0]{
   resumeFile{ asset->{ url } },
   ctaLabel, ctaUrl
 }`;
+
+/** Name, role and location only: used by the root metadata and the OG image. */
+export interface HomeMetaData {
+  name: string;
+  title: string;
+  location: string;
+}
+
+export const homeMetaQuery = `*[_id == "homePage"][0]{ name, title, location }`;

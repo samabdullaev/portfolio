@@ -6,6 +6,8 @@ import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import "./globals.css";
+import { sanityFetch } from "@/lib/sanity";
+import { homeMetaQuery, type HomeMetaData } from "@/lib/sanity/queries/home";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -14,32 +16,41 @@ const inter = Inter({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://samabdullaev.com"),
-  title: {
-    default: "Sam Abdullaev | Frontend Software Engineer",
-    template: "%s | Sam Abdullaev",
-  },
-  description:
-    "Personal portfolio of Sam Abdullaev — Frontend Software Engineer based in the UK. Projects, blog, travel, certificates, and more.",
-  authors: [{ name: "Sam Abdullaev", url: "https://samabdullaev.com" }],
-  creator: "Sam Abdullaev",
-  openGraph: {
-    type: "website",
-    locale: "en_GB",
-    url: "https://samabdullaev.com",
-    siteName: "Sam Abdullaev",
-    title: "Sam Abdullaev | Frontend Software Engineer",
-    description:
-      "Personal portfolio of Sam Abdullaev — Frontend Software Engineer based in the UK.",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Sam Abdullaev | Frontend Software Engineer",
-    description:
-      "Personal portfolio of Sam Abdullaev — Frontend Software Engineer based in the UK.",
-  },
-};
+// Name, role and location come from the Sanity homePage document, so the
+// tab title, description and social cards always match the homepage hero.
+export async function generateMetadata(): Promise<Metadata> {
+  const home = await sanityFetch<HomeMetaData | null>(homeMetaQuery);
+  if (!home) {
+    throw new Error("homePage document is missing in Sanity.");
+  }
+
+  const title = `${home.name} | ${home.title}`;
+  const description = `Personal portfolio of ${home.name}, ${home.title} based in ${home.location}.`;
+
+  return {
+    metadataBase: new URL("https://samabdullaev.com"),
+    title: {
+      default: title,
+      template: `%s | ${home.name}`,
+    },
+    description: `${description} Projects, blog, travel, certificates, and more.`,
+    authors: [{ name: home.name, url: "https://samabdullaev.com" }],
+    creator: home.name,
+    openGraph: {
+      type: "website",
+      locale: "en_GB",
+      url: "https://samabdullaev.com",
+      siteName: home.name,
+      title,
+      description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
+}
 
 // ISR — every static / SSG page revalidates at most every 60 seconds
 // against Sanity. Edits in Studio surface on the live site within ~60s
